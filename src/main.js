@@ -9,6 +9,12 @@ import {
   rotateRingWithCoupling,
   updatePuzzleGears,
 } from "./puzzle.js";
+import {
+  createShoals,
+  updateShoals,
+  drawShoals,
+  isShoalBlockingCenter,
+} from "./shoals.js";
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -43,6 +49,7 @@ const game = {
   selectedRing: 0,
   draggingRing: false,
   player: createPlayer(),
+  shoals: createShoals(),
   pointer: { x: 0, y: 0, isDown: false },
   lastTimestamp: 0,
 };
@@ -69,6 +76,7 @@ function resetGame() {
   game.targetAngle = 0;
   game.selectedRing = 0;
   game.player = createPlayer();
+  game.shoals = createShoals();
 }
 
 function getCanvasCoords(event) {
@@ -153,6 +161,7 @@ function update(dt) {
   updatePlayer(game.player, dt, LOGICAL_HEIGHT, game.terraces.length);
   updateSluices(game, dt);
   updatePuzzleGears(game, dt);
+  updateShoals(game.shoals, dt, LOGICAL_WIDTH, game.monsoonIntensity);
 
   // Placeholder ambient monsoon drift
   game.terraces.forEach((terrace) => {
@@ -163,6 +172,7 @@ function update(dt) {
 // Render Loop
 function render() {
   drawEnvironment(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  drawShoals(ctx, game.shoals, LOGICAL_HEIGHT);
   drawHorizonMirrors(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   drawPuzzleRings(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   drawPlayer(ctx, game.player);
@@ -171,7 +181,14 @@ function render() {
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 16px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(`Day ${game.day}/${game.maxDays}  |  Morale: ${game.morale}%`, 20, 34);
+  const shoalWarn = isShoalBlockingCenter(game.shoals, LOGICAL_WIDTH)
+    ? "  |  ⚠ SHOAL IN LANE"
+    : "";
+  ctx.fillText(
+    `Day ${game.day}/${game.maxDays}  |  Morale: ${game.morale}%${shoalWarn}`,
+    20,
+    34
+  );
 
   if (game.state === GAME_STATES.TITLE) {
     ctx.fillStyle = "rgba(11, 19, 30, 0.75)";
