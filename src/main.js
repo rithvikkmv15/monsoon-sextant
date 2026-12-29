@@ -6,6 +6,8 @@ import {
   drawPuzzleRings,
   handlePuzzlePointerDown,
   handlePuzzlePointerMove,
+  rotateRingWithCoupling,
+  updatePuzzleGears,
 } from "./puzzle.js";
 
 const LOGICAL_WIDTH = 1280;
@@ -36,6 +38,7 @@ const game = {
   ],
   horizonMirrorAngle: 0, // degrees
   puzzleRings: [0, 45, 90], // outer, middle, inner angles
+  ringVelocities: [0, 0, 0],
   targetAngle: 0,
   selectedRing: 0,
   draggingRing: false,
@@ -62,6 +65,7 @@ function resetGame() {
   });
   game.horizonMirrorAngle = 0;
   game.puzzleRings = [0, 45, 90];
+  game.ringVelocities = [0, 0, 0];
   game.targetAngle = 0;
   game.selectedRing = 0;
   game.player = createPlayer();
@@ -129,9 +133,9 @@ function setupEventListeners() {
       } else if (key === "1" || key === "2" || key === "3") {
         game.selectedRing = Number(key) - 1;
       } else if (key === "a" || e.key === "ArrowLeft") {
-        game.puzzleRings[game.selectedRing] = (game.puzzleRings[game.selectedRing] - 15 + 360) % 360;
+        rotateRingWithCoupling(game, game.selectedRing, -15);
       } else if (key === "d" || e.key === "ArrowRight") {
-        game.puzzleRings[game.selectedRing] = (game.puzzleRings[game.selectedRing] + 15) % 360;
+        rotateRingWithCoupling(game, game.selectedRing, 15);
       } else if (key === "z") {
         game.horizonMirrorAngle = (game.horizonMirrorAngle - 10 + 360) % 360;
       } else if (key === "c") {
@@ -148,6 +152,7 @@ function update(dt) {
 
   updatePlayer(game.player, dt, LOGICAL_HEIGHT, game.terraces.length);
   updateSluices(game, dt);
+  updatePuzzleGears(game, dt);
 
   // Placeholder ambient monsoon drift
   game.terraces.forEach((terrace) => {

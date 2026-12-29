@@ -11,6 +11,39 @@ export function updateSluices(game, dt) {
   }
 }
 
+// Coupled Gear System: transfers rotation and momentum between neighboring puzzle rings
+export function rotateRingWithCoupling(game, ringIndex, deltaAngle) {
+  game.puzzleRings[ringIndex] = (game.puzzleRings[ringIndex] + deltaAngle + 360) % 360;
+  game.ringVelocities[ringIndex] += deltaAngle * 4;
+
+  // Adjacent rings counter-rotate at a 0.5 gear ratio
+  const gearRatio = -0.5;
+  if (ringIndex - 1 >= 0) {
+    game.puzzleRings[ringIndex - 1] =
+      (game.puzzleRings[ringIndex - 1] + deltaAngle * gearRatio + 360) % 360;
+    game.ringVelocities[ringIndex - 1] += deltaAngle * gearRatio * 3;
+  }
+  if (ringIndex + 1 < game.puzzleRings.length) {
+    game.puzzleRings[ringIndex + 1] =
+      (game.puzzleRings[ringIndex + 1] + deltaAngle * gearRatio + 360) % 360;
+    game.ringVelocities[ringIndex + 1] += deltaAngle * gearRatio * 3;
+  }
+}
+
+export function updatePuzzleGears(game, dt) {
+  if (game.draggingRing) return;
+  const friction = Math.pow(0.08, dt);
+  for (let i = 0; i < game.puzzleRings.length; i++) {
+    if (Math.abs(game.ringVelocities[i]) > 0.2) {
+      game.puzzleRings[i] =
+        (game.puzzleRings[i] + game.ringVelocities[i] * dt + 360) % 360;
+      game.ringVelocities[i] *= friction;
+    } else {
+      game.ringVelocities[i] = 0;
+    }
+  }
+}
+
 export function getPuzzleRingCenter(width, height) {
   const horizonHeight = height * 0.15;
   const paddyWidth = width * 0.7;
@@ -32,7 +65,8 @@ export function handlePuzzlePointerDown(game, x, y, width, height) {
       game.selectedRing = i;
       game.draggingRing = true;
       const angle = ((Math.atan2(dy, dx) * 180) / Math.PI + 90 + 360) % 360;
-      game.puzzleRings[i] = Math.round(angle);
+      const delta = ((angle - game.puzzleRings[i] + 540) % 360) - 180;
+      rotateRingWithCoupling(game, i, delta);
       return true;
     }
   }
@@ -43,7 +77,8 @@ export function handlePuzzlePointerMove(game, x, y, width, height) {
   if (!game.draggingRing) return;
   const center = getPuzzleRingCenter(width, height);
   const angle = ((Math.atan2(y - center.y, x - center.x) * 180) / Math.PI + 90 + 360) % 360;
-  game.puzzleRings[game.selectedRing] = Math.round(angle);
+  const delta = ((angle - game.puzzleRings[game.selectedRing] + 540) % 360) - 180;
+  rotateRingWithCoupling(game, game.selectedRing, delta);
 }
 
 export function checkMirrorAlignment(game) {
