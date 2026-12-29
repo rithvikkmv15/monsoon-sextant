@@ -1,3 +1,5 @@
+import { updateEnvironment, drawEnvironment } from "./environment.js";
+
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
 
@@ -100,6 +102,7 @@ function setupEventListeners() {
 
 // Update Loop
 function update(dt) {
+  updateEnvironment(dt, game.monsoonIntensity);
   if (game.state !== GAME_STATES.PLAYING) return;
 
   // Placeholder ambient monsoon drift
@@ -110,28 +113,7 @@ function update(dt) {
 
 // Render Loop
 function render() {
-  ctx.fillStyle = "#111c2d";
-  ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-
-  const horizonHeight = LOGICAL_HEIGHT * 0.15;
-  const paddyWidth = LOGICAL_WIDTH * 0.7;
-
-  // Horizon Mirrors band
-  ctx.fillStyle = "#17273d";
-  ctx.fillRect(0, 0, LOGICAL_WIDTH, horizonHeight);
-  ctx.strokeStyle = "#2b4257";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 0, LOGICAL_WIDTH, horizonHeight);
-
-  // Hillside Paddy Fields area
-  ctx.fillStyle = "#142620";
-  ctx.fillRect(0, horizonHeight, paddyWidth, LOGICAL_HEIGHT - horizonHeight);
-  ctx.strokeRect(0, horizonHeight, paddyWidth, LOGICAL_HEIGHT - horizonHeight);
-
-  // Puzzle Rings panel
-  ctx.fillStyle = "#141d2b";
-  ctx.fillRect(paddyWidth, horizonHeight, LOGICAL_WIDTH - paddyWidth, LOGICAL_HEIGHT - horizonHeight);
-  ctx.strokeRect(paddyWidth, horizonHeight, LOGICAL_WIDTH - paddyWidth, LOGICAL_HEIGHT - horizonHeight);
+  drawEnvironment(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   // HUD & State Overlay
   ctx.fillStyle = "#e2e8f0";
