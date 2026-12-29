@@ -44,6 +44,28 @@ export function updatePuzzleGears(game, dt) {
   }
 }
 
+export function handleMirrorPointerDown(game, x, y, width, height) {
+  const horizonHeight = height * 0.15;
+  const centerX = width * 0.5;
+  const mirrorY = horizonHeight - 28;
+  if (Math.hypot(x - centerX, y - mirrorY) <= 44) {
+    game.draggingMirror = true;
+    const angle = ((Math.atan2(y - mirrorY, x - centerX) * 180) / Math.PI + 360) % 360;
+    game.horizonMirrorAngle = Math.round(angle);
+    return true;
+  }
+  return false;
+}
+
+export function handleMirrorPointerMove(game, x, y, width, height) {
+  if (!game.draggingMirror) return;
+  const horizonHeight = height * 0.15;
+  const centerX = width * 0.5;
+  const mirrorY = horizonHeight - 28;
+  const angle = ((Math.atan2(y - mirrorY, x - centerX) * 180) / Math.PI + 360) % 360;
+  game.horizonMirrorAngle = Math.round(angle);
+}
+
 export function getPuzzleRingCenter(width, height) {
   const horizonHeight = height * 0.15;
   const paddyWidth = width * 0.7;

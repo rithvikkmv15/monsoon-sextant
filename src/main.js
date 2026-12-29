@@ -6,6 +6,8 @@ import {
   drawPuzzleRings,
   handlePuzzlePointerDown,
   handlePuzzlePointerMove,
+  handleMirrorPointerDown,
+  handleMirrorPointerMove,
   rotateRingWithCoupling,
   updatePuzzleGears,
   checkSextantAlignment,
@@ -51,6 +53,7 @@ const game = {
   targets: [...LEVEL_1.targets],
   selectedRing: 0,
   draggingRing: false,
+  draggingMirror: false,
   player: createPlayer(),
   shoals: createShoals(),
   pointer: { x: 0, y: 0, isDown: false },
@@ -104,7 +107,17 @@ function setupEventListeners() {
     if (game.state === GAME_STATES.TITLE) {
       resetGame();
     } else if (game.state === GAME_STATES.PLAYING) {
-      handlePuzzlePointerDown(game, pos.x, pos.y, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      const hitRing = handlePuzzlePointerDown(game, pos.x, pos.y, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      const hitMirror = !hitRing && handleMirrorPointerDown(game, pos.x, pos.y, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      if (!hitRing && !hitMirror && pos.x < LOGICAL_WIDTH * 0.7 && pos.y > LOGICAL_HEIGHT * 0.15) {
+        const tierH = (LOGICAL_HEIGHT * 0.85) / game.terraces.length;
+        const tierIdx = Math.min(
+          game.terraces.length - 1,
+          Math.max(0, Math.floor((pos.y - LOGICAL_HEIGHT * 0.15) / tierH))
+        );
+        game.player.tierIndex = tierIdx;
+        game.terraces[tierIdx].sluiceOpen = !game.terraces[tierIdx].sluiceOpen;
+      }
     }
   });
 
@@ -114,12 +127,25 @@ function setupEventListeners() {
     game.pointer.y = pos.y;
     if (game.state === GAME_STATES.PLAYING && game.pointer.isDown) {
       handlePuzzlePointerMove(game, pos.x, pos.y, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      handleMirrorPointerMove(game, pos.x, pos.y, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
   });
+
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (game.state !== GAME_STATES.PLAYING) return;
+      e.preventDefault();
+      const step = e.deltaY > 0 ? 10 : -10;
+      rotateRingWithCoupling(game, game.selectedRing, step);
+    },
+    { passive: false }
+  );
 
   window.addEventListener("pointerup", () => {
     game.pointer.isDown = false;
     game.draggingRing = false;
+    game.draggingMirror = false;
   });
 
   window.addEventListener("keydown", (e) => {
