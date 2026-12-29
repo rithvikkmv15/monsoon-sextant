@@ -11,6 +11,41 @@ export function updateSluices(game, dt) {
   }
 }
 
+export function getPuzzleRingCenter(width, height) {
+  const horizonHeight = height * 0.15;
+  const paddyWidth = width * 0.7;
+  return {
+    x: paddyWidth + (width - paddyWidth) / 2,
+    y: horizonHeight + (height - horizonHeight) * 0.42,
+  };
+}
+
+export function handlePuzzlePointerDown(game, x, y, width, height) {
+  const center = getPuzzleRingCenter(width, height);
+  const dx = x - center.x;
+  const dy = y - center.y;
+  const dist = Math.hypot(dx, dy);
+  const radii = [108, 76, 44];
+
+  for (let i = 0; i < radii.length; i++) {
+    if (Math.abs(dist - radii[i]) <= 16) {
+      game.selectedRing = i;
+      game.draggingRing = true;
+      const angle = ((Math.atan2(dy, dx) * 180) / Math.PI + 90 + 360) % 360;
+      game.puzzleRings[i] = Math.round(angle);
+      return true;
+    }
+  }
+  return false;
+}
+
+export function handlePuzzlePointerMove(game, x, y, width, height) {
+  if (!game.draggingRing) return;
+  const center = getPuzzleRingCenter(width, height);
+  const angle = ((Math.atan2(y - center.y, x - center.x) * 180) / Math.PI + 90 + 360) % 360;
+  game.puzzleRings[game.selectedRing] = Math.round(angle);
+}
+
 export function checkMirrorAlignment(game) {
   const diff = Math.abs(((game.horizonMirrorAngle - game.targetAngle + 540) % 360) - 180);
   return diff <= 12;

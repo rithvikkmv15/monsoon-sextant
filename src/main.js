@@ -1,6 +1,12 @@
 import { updateEnvironment, drawEnvironment } from "./environment.js";
 import { createPlayer, updatePlayer, drawPlayer } from "./player.js";
-import { updateSluices, drawHorizonMirrors, drawPuzzleRings } from "./puzzle.js";
+import {
+  updateSluices,
+  drawHorizonMirrors,
+  drawPuzzleRings,
+  handlePuzzlePointerDown,
+  handlePuzzlePointerMove,
+} from "./puzzle.js";
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -32,6 +38,7 @@ const game = {
   puzzleRings: [0, 45, 90], // outer, middle, inner angles
   targetAngle: 0,
   selectedRing: 0,
+  draggingRing: false,
   player: createPlayer(),
   pointer: { x: 0, y: 0, isDown: false },
   lastTimestamp: 0,
@@ -80,6 +87,8 @@ function setupEventListeners() {
 
     if (game.state === GAME_STATES.TITLE) {
       resetGame();
+    } else if (game.state === GAME_STATES.PLAYING) {
+      handlePuzzlePointerDown(game, pos.x, pos.y, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
   });
 
@@ -87,10 +96,14 @@ function setupEventListeners() {
     const pos = getCanvasCoords(e);
     game.pointer.x = pos.x;
     game.pointer.y = pos.y;
+    if (game.state === GAME_STATES.PLAYING && game.pointer.isDown) {
+      handlePuzzlePointerMove(game, pos.x, pos.y, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    }
   });
 
   window.addEventListener("pointerup", () => {
     game.pointer.isDown = false;
+    game.draggingRing = false;
   });
 
   window.addEventListener("keydown", (e) => {
