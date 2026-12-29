@@ -13,6 +13,7 @@ import {
   checkSextantAlignment,
 } from "./puzzle.js";
 import { LEVEL_1, LEVEL_2, drawLevelGuidance } from "./levels.js";
+import { drawHUD } from "./hud.js";
 import {
   createShoals,
   updateShoals,
@@ -40,6 +41,8 @@ const game = {
   level: LEVEL_1,
   day: 1,
   maxDays: 14,
+  score: 0,
+  elapsedTime: 0,
   monsoonIntensity: LEVEL_1.monsoonIntensity, // 0.0 to 1.0
   morale: 100,
   terraces: [
@@ -71,6 +74,8 @@ function resetGame() {
   game.state = GAME_STATES.PLAYING;
   game.level = LEVEL_1;
   game.day = 1;
+  game.score = 0;
+  game.elapsedTime = 0;
   game.monsoonIntensity = LEVEL_1.monsoonIntensity;
   game.morale = 100;
   game.terraces.forEach((t, idx) => {
@@ -181,6 +186,7 @@ function setupEventListeners() {
       } else if (key === "f" && checkSextantAlignment(game)) {
         if (!isShoalBlockingCenter(game.shoals, LOGICAL_WIDTH)) {
           game.day += 1;
+          game.score += 500 + Math.round(game.morale * 5);
           game.morale = Math.min(100, game.morale + 10);
           if (game.level.id === 1) {
             game.level = LEVEL_2;
@@ -203,6 +209,7 @@ function update(dt) {
   updateEnvironment(dt, game.monsoonIntensity);
   if (game.state !== GAME_STATES.PLAYING) return;
 
+  game.elapsedTime += dt;
   updatePlayer(game.player, dt, LOGICAL_HEIGHT, game.terraces.length);
   updateSluices(game, dt);
   updatePuzzleGears(game, dt);
@@ -240,19 +247,7 @@ function render() {
   drawPuzzleRings(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   drawLevelGuidance(ctx, game.level, checkSextantAlignment(game), LOGICAL_WIDTH, LOGICAL_HEIGHT);
   drawPlayer(ctx, game.player);
-
-  // HUD & State Overlay
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "600 16px system-ui, sans-serif";
-  ctx.textAlign = "left";
-  const shoalWarn = isShoalBlockingCenter(game.shoals, LOGICAL_WIDTH)
-    ? "  |  ⚠ SHOAL IN LANE"
-    : "";
-  ctx.fillText(
-    `Day ${game.day}/${game.maxDays}  |  Morale: ${Math.round(game.morale)}%${shoalWarn}`,
-    20,
-    34
-  );
+  drawHUD(ctx, game, LOGICAL_WIDTH);
 
   if (game.state === GAME_STATES.TITLE) {
     ctx.fillStyle = "rgba(11, 19, 30, 0.75)";
