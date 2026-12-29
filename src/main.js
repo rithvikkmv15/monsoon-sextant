@@ -119,6 +119,10 @@ function setupEventListeners() {
         game.puzzleRings[game.selectedRing] = (game.puzzleRings[game.selectedRing] - 15 + 360) % 360;
       } else if (key === "d" || e.key === "ArrowRight") {
         game.puzzleRings[game.selectedRing] = (game.puzzleRings[game.selectedRing] + 15) % 360;
+      } else if (key === "z") {
+        game.horizonMirrorAngle = (game.horizonMirrorAngle - 10 + 360) % 360;
+      } else if (key === "c") {
+        game.horizonMirrorAngle = (game.horizonMirrorAngle + 10) % 360;
       }
     }
   });

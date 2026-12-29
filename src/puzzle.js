@@ -11,13 +11,19 @@ export function updateSluices(game, dt) {
   }
 }
 
+export function checkMirrorAlignment(game) {
+  const diff = Math.abs(((game.horizonMirrorAngle - game.targetAngle + 540) % 360) - 180);
+  return diff <= 12;
+}
+
 export function checkSextantAlignment(game) {
   const target = game.targetAngle;
   const tolerance = 12;
-  return game.puzzleRings.every((angle) => {
+  const ringsAligned = game.puzzleRings.every((angle) => {
     const diff = Math.abs(((angle - target + 540) % 360) - 180);
     return diff <= tolerance;
   });
+  return ringsAligned && checkMirrorAlignment(game);
 }
 
 export function drawHorizonMirrors(ctx, game, width, height) {
@@ -32,19 +38,41 @@ export function drawHorizonMirrors(ctx, game, width, height) {
   ctx.arc(starX, 26, 8, 0, Math.PI * 2);
   ctx.fill();
 
+  const mirrorAligned = checkMirrorAlignment(game);
+  const fullAligned = checkSextantAlignment(game);
+
   // Brass Horizon Mirror
   ctx.save();
   ctx.translate(centerX, mirrorY);
   ctx.rotate((game.horizonMirrorAngle * Math.PI) / 180);
-  ctx.fillStyle = "#94a3b8";
-  ctx.strokeStyle = "#d97706";
+  ctx.fillStyle = mirrorAligned ? "#fde047" : "#94a3b8";
+  ctx.strokeStyle = mirrorAligned ? "#22c55e" : "#d97706";
   ctx.lineWidth = 3;
-  ctx.fillRect(-28, -4, 56, 8);
-  ctx.strokeRect(-28, -4, 56, 8);
+  ctx.fillRect(-32, -4, 64, 8);
+  ctx.strokeRect(-32, -4, 64, 8);
   ctx.restore();
 
-  // Sightline beam when aligned
-  if (checkSextantAlignment(game)) {
+  // Mirror angle readout
+  ctx.fillStyle = mirrorAligned ? "#4ade80" : "#cbd5e1";
+  ctx.font = "600 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    `Mirror: ${Math.round(game.horizonMirrorAngle)}° [Z/C]`,
+    centerX,
+    mirrorY - 14
+  );
+
+  // Charted safe sea lane on the distant sea when mirror + rings align
+  if (fullAligned) {
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(80, horizonHeight - 11);
+    ctx.lineTo(width - 80, horizonHeight - 11);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
     ctx.strokeStyle = "rgba(250, 204, 21, 0.65)";
     ctx.lineWidth = 2;
     ctx.beginPath();
