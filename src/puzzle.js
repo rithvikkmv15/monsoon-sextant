@@ -81,17 +81,22 @@ export function handlePuzzlePointerMove(game, x, y, width, height) {
   rotateRingWithCoupling(game, game.selectedRing, delta);
 }
 
+function angleDiff(a, b) {
+  return Math.abs(((a - b + 540) % 360) - 180);
+}
+
 export function checkMirrorAlignment(game) {
-  const diff = Math.abs(((game.horizonMirrorAngle - game.targetAngle + 540) % 360) - 180);
-  return diff <= 12;
+  const mirrorTarget =
+    game.targets.length > 1 ? game.targets[1] : game.targets[0];
+  return angleDiff(game.horizonMirrorAngle, mirrorTarget) <= 12;
 }
 
 export function checkSextantAlignment(game) {
-  const target = game.targetAngle;
   const tolerance = 12;
-  const ringsAligned = game.puzzleRings.every((angle) => {
-    const diff = Math.abs(((angle - target + 540) % 360) - 180);
-    return diff <= tolerance;
+  const ringsAligned = game.puzzleRings.every((angle, idx) => {
+    const target =
+      game.targets.length > 1 && idx === 1 ? game.targets[1] : game.targets[0];
+    return angleDiff(angle, target) <= tolerance;
   });
   return ringsAligned && checkMirrorAlignment(game);
 }
@@ -102,11 +107,20 @@ export function drawHorizonMirrors(ctx, game, width, height) {
   const mirrorY = horizonHeight - 28;
 
   // Celestial body (Sun/Star)
-  const starX = centerX + Math.sin((game.targetAngle * Math.PI) / 180) * 180;
+  const primaryTarget = game.targets[0];
+  const starX = centerX + Math.sin((primaryTarget * Math.PI) / 180) * 180;
   ctx.fillStyle = "#fde047";
   ctx.beginPath();
   ctx.arc(starX, 26, 8, 0, Math.PI * 2);
   ctx.fill();
+
+  if (game.targets.length > 1) {
+    const star2X = centerX + Math.sin((game.targets[1] * Math.PI) / 180) * 180;
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(star2X, 26, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const mirrorAligned = checkMirrorAlignment(game);
   const fullAligned = checkSextantAlignment(game);
@@ -188,14 +202,16 @@ export function drawPuzzleRings(ctx, game, width, height) {
     ctx.fill();
   });
 
-  // Target marker at top
-  const targetRad = (game.targetAngle * Math.PI) / 180 - Math.PI / 2;
-  const tx = panelCenterX + Math.cos(targetRad) * 124;
-  const ty = panelCenterY + Math.sin(targetRad) * 124;
-  ctx.fillStyle = "#38bdf8";
-  ctx.beginPath();
-  ctx.arc(tx, ty, 5, 0, Math.PI * 2);
-  ctx.fill();
+  // Target marker(s) at top
+  game.targets.forEach((tAngle, tIdx) => {
+    const targetRad = (tAngle * Math.PI) / 180 - Math.PI / 2;
+    const tx = panelCenterX + Math.cos(targetRad) * 124;
+    const ty = panelCenterY + Math.sin(targetRad) * 124;
+    ctx.fillStyle = tIdx === 0 ? "#38bdf8" : "#f472b6";
+    ctx.beginPath();
+    ctx.arc(tx, ty, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
 
   // Controls hint
   ctx.fillStyle = "#94a3b8";

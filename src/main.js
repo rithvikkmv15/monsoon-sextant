@@ -10,7 +10,7 @@ import {
   updatePuzzleGears,
   checkSextantAlignment,
 } from "./puzzle.js";
-import { LEVEL_1, drawLevelGuidance } from "./levels.js";
+import { LEVEL_1, LEVEL_2, drawLevelGuidance } from "./levels.js";
 import {
   createShoals,
   updateShoals,
@@ -48,7 +48,7 @@ const game = {
   horizonMirrorAngle: LEVEL_1.initialMirrorAngle, // degrees
   puzzleRings: [...LEVEL_1.initialRings], // outer, middle, inner angles
   ringVelocities: [0, 0, 0],
-  targetAngle: LEVEL_1.targetAngle,
+  targets: [...LEVEL_1.targets],
   selectedRing: 0,
   draggingRing: false,
   player: createPlayer(),
@@ -77,7 +77,7 @@ function resetGame() {
   game.horizonMirrorAngle = LEVEL_1.initialMirrorAngle;
   game.puzzleRings = [...LEVEL_1.initialRings];
   game.ringVelocities = [0, 0, 0];
-  game.targetAngle = LEVEL_1.targetAngle;
+  game.targets = [...LEVEL_1.targets];
   game.selectedRing = 0;
   game.player = createPlayer();
   game.shoals = createShoals();
@@ -156,7 +156,16 @@ function setupEventListeners() {
         if (!isShoalBlockingCenter(game.shoals, LOGICAL_WIDTH)) {
           game.day += 1;
           game.morale = Math.min(100, game.morale + 10);
-          game.state = GAME_STATES.VICTORY;
+          if (game.level.id === 1) {
+            game.level = LEVEL_2;
+            game.monsoonIntensity = LEVEL_2.monsoonIntensity;
+            game.targets = [...LEVEL_2.targets];
+            game.puzzleRings = [...LEVEL_2.initialRings];
+            game.horizonMirrorAngle = LEVEL_2.initialMirrorAngle;
+            game.ringVelocities = [0, 0, 0];
+          } else {
+            game.state = GAME_STATES.VICTORY;
+          }
         }
       }
     }
@@ -242,7 +251,7 @@ function render() {
     ctx.fillStyle = "#ecfdf5";
     ctx.font = "700 36px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("SAFE SEA LANE CHARTED — LEVEL 1 COMPLETE!", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 16);
+    ctx.fillText("VOYAGE COMPLETE — ALL SEA LANES CHARTED!", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 16);
     ctx.font = "400 18px system-ui, sans-serif";
     ctx.fillText("Press R to play again", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 24);
   } else if (game.state === GAME_STATES.GAME_OVER) {

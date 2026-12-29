@@ -4,13 +4,27 @@ export const LEVEL_1 = {
   id: 1,
   name: "Level 1: Calm Harbor Approach",
   monsoonIntensity: 0.2,
-  targetAngle: 0,
+  targets: [0],
   initialRings: [345, 15, 345], // Close to 0° for a gentle starter puzzle
   initialMirrorAngle: 10,
   guidanceSteps: [
     "1. Align Horizon Mirror to 0° using [Z / C]",
     "2. Rotate Puzzle Rings to the blue marker using [1-3] + [A / D] or drag",
-    "3. Press [F] when aligned to lock Sextant Fix & advance!",
+    "3. Press [F] when aligned & clear of shoals to advance!",
+  ],
+};
+
+export const LEVEL_2 = {
+  id: 2,
+  name: "Level 2: Dual-Target Monsoon Crossing",
+  monsoonIntensity: 0.55,
+  targets: [0, 90], // Target A (0°) for Outer/Inner rings, Target B (90°) for Middle ring & Mirror
+  initialRings: [330, 60, 30],
+  initialMirrorAngle: 70,
+  guidanceSteps: [
+    "1. Align Horizon Mirror to Star Target (90°) using [Z / C]",
+    "2. Align Outer/Inner rings to 0° & Middle ring to 90°",
+    "3. Press [F] when aligned & clear of shoals to win!",
   ],
 };
 
