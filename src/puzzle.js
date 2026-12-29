@@ -146,14 +146,22 @@ export function drawHorizonMirrors(ctx, game, width, height) {
     mirrorY - 14
   );
 
-  // Charted safe sea lane on the distant sea when mirror + rings align
+  // Charted safe sea lane(s) on the distant sea when mirror + rings align
   if (fullAligned) {
     ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
     ctx.lineWidth = 2.5;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.moveTo(80, horizonHeight - 11);
-    ctx.lineTo(width - 80, horizonHeight - 11);
+    if (game.targets.length > 1) {
+      // Split sea lanes (North & South channels) for Level 2
+      ctx.moveTo(80, horizonHeight - 16);
+      ctx.lineTo(width - 80, horizonHeight - 16);
+      ctx.moveTo(80, horizonHeight - 6);
+      ctx.lineTo(width - 80, horizonHeight - 6);
+    } else {
+      ctx.moveTo(80, horizonHeight - 11);
+      ctx.lineTo(width - 80, horizonHeight - 11);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
 

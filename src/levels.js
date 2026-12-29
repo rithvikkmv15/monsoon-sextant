@@ -16,15 +16,15 @@ export const LEVEL_1 = {
 
 export const LEVEL_2 = {
   id: 2,
-  name: "Level 2: Dual-Target Monsoon Crossing",
-  monsoonIntensity: 0.55,
+  name: "Level 2: Split Sea Lanes",
+  monsoonIntensity: 0.65,
   targets: [0, 90], // Target A (0°) for Outer/Inner rings, Target B (90°) for Middle ring & Mirror
-  initialRings: [330, 60, 30],
-  initialMirrorAngle: 70,
+  initialRings: [315, 45, 45],
+  initialMirrorAngle: 40,
   guidanceSteps: [
     "1. Align Horizon Mirror to Star Target (90°) using [Z / C]",
-    "2. Align Outer/Inner rings to 0° & Middle ring to 90°",
-    "3. Press [F] when aligned & clear of shoals to win!",
+    "2. Balance coupled gears: Outer/Inner to 0°, Middle to 90°",
+    "3. Press [F] when split lanes align & shoals clear!",
   ],
 };
 
