@@ -43,6 +43,7 @@ const game = {
   maxDays: 14,
   score: 0,
   elapsedTime: 0,
+  failReason: "",
   monsoonIntensity: LEVEL_1.monsoonIntensity, // 0.0 to 1.0
   morale: 100,
   terraces: [
@@ -76,6 +77,7 @@ function resetGame() {
   game.day = 1;
   game.score = 0;
   game.elapsedTime = 0;
+  game.failReason = "";
   game.monsoonIntensity = LEVEL_1.monsoonIntensity;
   game.morale = 100;
   game.terraces.forEach((t, idx) => {
@@ -109,7 +111,11 @@ function setupEventListeners() {
     game.pointer.y = pos.y;
     game.pointer.isDown = true;
 
-    if (game.state === GAME_STATES.TITLE) {
+    if (
+      game.state === GAME_STATES.TITLE ||
+      game.state === GAME_STATES.VICTORY ||
+      game.state === GAME_STATES.GAME_OVER
+    ) {
       resetGame();
     } else if (game.state === GAME_STATES.PLAYING) {
       const hitRing = handlePuzzlePointerDown(game, pos.x, pos.y, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -155,7 +161,12 @@ function setupEventListeners() {
 
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
-    if (e.key === "Enter" && game.state === GAME_STATES.TITLE) {
+    if (
+      e.key === "Enter" &&
+      (game.state === GAME_STATES.TITLE ||
+        game.state === GAME_STATES.VICTORY ||
+        game.state === GAME_STATES.GAME_OVER)
+    ) {
       resetGame();
     } else if (key === "p" || e.key === " ") {
       if (game.state === GAME_STATES.PLAYING) {
@@ -234,6 +245,7 @@ function update(dt) {
   if (overflowCount > 0) {
     game.morale = Math.max(0, game.morale - overflowCount * 3.5 * dt);
     if (game.morale <= 0) {
+      game.failReason = "Terrace bunds breached — crew morale collapsed!";
       game.state = GAME_STATES.GAME_OVER;
     }
   }
@@ -267,23 +279,43 @@ function render() {
     ctx.textAlign = "center";
     ctx.fillText("PAUSED", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
   } else if (game.state === GAME_STATES.VICTORY) {
-    ctx.fillStyle = "rgba(6, 78, 59, 0.82)";
+    ctx.fillStyle = "rgba(6, 78, 59, 0.85)";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     ctx.fillStyle = "#ecfdf5";
     ctx.font = "700 36px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("VOYAGE COMPLETE — ALL SEA LANES CHARTED!", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 16);
-    ctx.font = "400 18px system-ui, sans-serif";
-    ctx.fillText("Press R to play again", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 24);
+    ctx.fillText("VOYAGE COMPLETE — ALL SEA LANES CHARTED!", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 28);
+    ctx.font = "600 20px system-ui, sans-serif";
+    ctx.fillStyle = "#a7f3d0";
+    ctx.fillText(
+      `Final Score: ${game.score}  |  Time: ${Math.floor(game.elapsedTime)}s`,
+      LOGICAL_WIDTH / 2,
+      LOGICAL_HEIGHT / 2 + 10
+    );
+    ctx.font = "400 16px system-ui, sans-serif";
+    ctx.fillStyle = "#ecfdf5";
+    ctx.fillText("Click, press Enter, or R to play again", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 46);
   } else if (game.state === GAME_STATES.GAME_OVER) {
-    ctx.fillStyle = "rgba(127, 29, 29, 0.78)";
+    ctx.fillStyle = "rgba(127, 29, 29, 0.82)";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     ctx.fillStyle = "#fef2f2";
     ctx.font = "700 36px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("TERRACE BREACHED — VOYAGE LOST", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 16);
-    ctx.font = "400 18px system-ui, sans-serif";
-    ctx.fillText("Press R to restart", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 24);
+    ctx.fillText("VOYAGE LOST", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 28);
+    ctx.font = "500 18px system-ui, sans-serif";
+    ctx.fillStyle = "#fecaca";
+    ctx.fillText(
+      game.failReason || "The monsoon overwhelmed your vessel.",
+      LOGICAL_WIDTH / 2,
+      LOGICAL_HEIGHT / 2 + 6
+    );
+    ctx.font = "400 16px system-ui, sans-serif";
+    ctx.fillStyle = "#fef2f2";
+    ctx.fillText(
+      `Score: ${game.score}  —  Click, press Enter, or R to restart`,
+      LOGICAL_WIDTH / 2,
+      LOGICAL_HEIGHT / 2 + 42
+    );
   }
 }
 
