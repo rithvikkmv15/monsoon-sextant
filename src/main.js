@@ -153,10 +153,9 @@ function setupEventListeners() {
       } else if (key === "c") {
         game.horizonMirrorAngle = (game.horizonMirrorAngle + 10) % 360;
       } else if (key === "f" && checkSextantAlignment(game)) {
-        game.day += 1;
-        game.targetAngle = (game.targetAngle + 45) % 360;
-        game.morale = Math.min(100, game.morale + 10);
-        if (game.day > game.maxDays) {
+        if (!isShoalBlockingCenter(game.shoals, LOGICAL_WIDTH)) {
+          game.day += 1;
+          game.morale = Math.min(100, game.morale + 10);
           game.state = GAME_STATES.VICTORY;
         }
       }
@@ -237,6 +236,15 @@ function render() {
     ctx.font = "700 32px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("PAUSED", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+  } else if (game.state === GAME_STATES.VICTORY) {
+    ctx.fillStyle = "rgba(6, 78, 59, 0.82)";
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    ctx.fillStyle = "#ecfdf5";
+    ctx.font = "700 36px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE SEA LANE CHARTED — LEVEL 1 COMPLETE!", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 16);
+    ctx.font = "400 18px system-ui, sans-serif";
+    ctx.fillText("Press R to play again", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 24);
   } else if (game.state === GAME_STATES.GAME_OVER) {
     ctx.fillStyle = "rgba(127, 29, 29, 0.78)";
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
