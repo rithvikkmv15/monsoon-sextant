@@ -1,0 +1,121 @@
+// Terrace Sluice water flow & Sextant Puzzle Rings / Horizon Mirror mechanisms
+
+export function updateSluices(game, dt) {
+  for (let i = 0; i < game.terraces.length; i++) {
+    const t = game.terraces[i];
+    if (t.sluiceOpen && i < game.terraces.length - 1) {
+      const flow = Math.min(t.water, 0.14 * dt);
+      t.water = Math.max(0.05, t.water - flow);
+      game.terraces[i + 1].water = Math.min(1, game.terraces[i + 1].water + flow);
+    }
+  }
+}
+
+export function checkSextantAlignment(game) {
+  const target = game.targetAngle;
+  const tolerance = 12;
+  return game.puzzleRings.every((angle) => {
+    const diff = Math.abs(((angle - target + 540) % 360) - 180);
+    return diff <= tolerance;
+  });
+}
+
+export function drawHorizonMirrors(ctx, game, width, height) {
+  const horizonHeight = height * 0.15;
+  const centerX = width * 0.5;
+  const mirrorY = horizonHeight - 28;
+
+  // Celestial body (Sun/Star)
+  const starX = centerX + Math.sin((game.targetAngle * Math.PI) / 180) * 180;
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.arc(starX, 26, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Brass Horizon Mirror
+  ctx.save();
+  ctx.translate(centerX, mirrorY);
+  ctx.rotate((game.horizonMirrorAngle * Math.PI) / 180);
+  ctx.fillStyle = "#94a3b8";
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 3;
+  ctx.fillRect(-28, -4, 56, 8);
+  ctx.strokeRect(-28, -4, 56, 8);
+  ctx.restore();
+
+  // Sightline beam when aligned
+  if (checkSextantAlignment(game)) {
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(starX, 26);
+    ctx.lineTo(centerX, mirrorY);
+    ctx.lineTo(width * 0.85, height * 0.48);
+    ctx.stroke();
+  }
+}
+
+export function drawPuzzleRings(ctx, game, width, height) {
+  const horizonHeight = height * 0.15;
+  const paddyWidth = width * 0.7;
+  const panelCenterX = paddyWidth + (width - paddyWidth) / 2;
+  const panelCenterY = horizonHeight + (height - horizonHeight) * 0.42;
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 15px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("SEXTANT PUZZLE RINGS", panelCenterX, horizonHeight + 30);
+
+  const radii = [108, 76, 44];
+  const labels = ["Azimuth", "Mirror", "Sluice"];
+  const aligned = checkSextantAlignment(game);
+
+  radii.forEach((r, idx) => {
+    const angleRad = (game.puzzleRings[idx] * Math.PI) / 180;
+    const isSelected = game.selectedRing === idx;
+
+    // Ring track
+    ctx.strokeStyle = aligned ? "#22c55e" : isSelected ? "#fbbf24" : "#475569";
+    ctx.lineWidth = isSelected ? 8 : 6;
+    ctx.beginPath();
+    ctx.arc(panelCenterX, panelCenterY, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Alignment notch
+    const nx = panelCenterX + Math.cos(angleRad - Math.PI / 2) * r;
+    const ny = panelCenterY + Math.sin(angleRad - Math.PI / 2) * r;
+    ctx.fillStyle = aligned ? "#4ade80" : "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(nx, ny, 7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Target marker at top
+  const targetRad = (game.targetAngle * Math.PI) / 180 - Math.PI / 2;
+  const tx = panelCenterX + Math.cos(targetRad) * 124;
+  const ty = panelCenterY + Math.sin(targetRad) * 124;
+  ctx.fillStyle = "#38bdf8";
+  ctx.beginPath();
+  ctx.arc(tx, ty, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Controls hint
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "400 12px system-ui, sans-serif";
+  ctx.fillText(
+    `Ring ${game.selectedRing + 1} (${labels[game.selectedRing]}) | [1-3] Select  [A/D] Rotate`,
+    panelCenterX,
+    panelCenterY + 145
+  );
+  ctx.fillText(
+    "[W/S] Move Navigator  [E] Toggle Sluice",
+    panelCenterX,
+    panelCenterY + 166
+  );
+
+  if (aligned) {
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "700 14px system-ui, sans-serif";
+    ctx.fillText("SEXTANT FIX LOCKED!", panelCenterX, panelCenterY + 195);
+  }
+}

@@ -1,4 +1,6 @@
 import { updateEnvironment, drawEnvironment } from "./environment.js";
+import { createPlayer, updatePlayer, drawPlayer } from "./player.js";
+import { updateSluices, drawHorizonMirrors, drawPuzzleRings } from "./puzzle.js";
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -28,6 +30,9 @@ const game = {
   ],
   horizonMirrorAngle: 0, // degrees
   puzzleRings: [0, 45, 90], // outer, middle, inner angles
+  targetAngle: 0,
+  selectedRing: 0,
+  player: createPlayer(),
   pointer: { x: 0, y: 0, isDown: false },
   lastTimestamp: 0,
 };
@@ -50,6 +55,9 @@ function resetGame() {
   });
   game.horizonMirrorAngle = 0;
   game.puzzleRings = [0, 45, 90];
+  game.targetAngle = 0;
+  game.selectedRing = 0;
+  game.player = createPlayer();
 }
 
 function getCanvasCoords(event) {
@@ -86,16 +94,32 @@ function setupEventListeners() {
   });
 
   window.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
     if (e.key === "Enter" && game.state === GAME_STATES.TITLE) {
       resetGame();
-    } else if (e.key.toLowerCase() === "p" || e.key === " ") {
+    } else if (key === "p" || e.key === " ") {
       if (game.state === GAME_STATES.PLAYING) {
         game.state = GAME_STATES.PAUSED;
       } else if (game.state === GAME_STATES.PAUSED) {
         game.state = GAME_STATES.PLAYING;
       }
-    } else if (e.key.toLowerCase() === "r") {
+    } else if (key === "r") {
       resetGame();
+    } else if (game.state === GAME_STATES.PLAYING) {
+      if (key === "w" || e.key === "ArrowUp") {
+        game.player.tierIndex = Math.max(0, game.player.tierIndex - 1);
+      } else if (key === "s" || e.key === "ArrowDown") {
+        game.player.tierIndex = Math.min(game.terraces.length - 1, game.player.tierIndex + 1);
+      } else if (key === "e") {
+        const t = game.terraces[game.player.tierIndex];
+        t.sluiceOpen = !t.sluiceOpen;
+      } else if (key === "1" || key === "2" || key === "3") {
+        game.selectedRing = Number(key) - 1;
+      } else if (key === "a" || e.key === "ArrowLeft") {
+        game.puzzleRings[game.selectedRing] = (game.puzzleRings[game.selectedRing] - 15 + 360) % 360;
+      } else if (key === "d" || e.key === "ArrowRight") {
+        game.puzzleRings[game.selectedRing] = (game.puzzleRings[game.selectedRing] + 15) % 360;
+      }
     }
   });
 }
@@ -104,6 +128,9 @@ function setupEventListeners() {
 function update(dt) {
   updateEnvironment(dt, game.monsoonIntensity);
   if (game.state !== GAME_STATES.PLAYING) return;
+
+  updatePlayer(game.player, dt, LOGICAL_HEIGHT, game.terraces.length);
+  updateSluices(game, dt);
 
   // Placeholder ambient monsoon drift
   game.terraces.forEach((terrace) => {
@@ -114,6 +141,9 @@ function update(dt) {
 // Render Loop
 function render() {
   drawEnvironment(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  drawHorizonMirrors(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  drawPuzzleRings(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  drawPlayer(ctx, game.player);
 
   // HUD & State Overlay
   ctx.fillStyle = "#e2e8f0";
