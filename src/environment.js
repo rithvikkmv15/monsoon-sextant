@@ -60,13 +60,16 @@ export function drawEnvironment(ctx, game, width, height) {
     const boxH = tierHeight - 36;
     const boxY = y + 18;
 
-    // Earthen bund (retaining wall)
-    ctx.fillStyle = "#2b241d";
+    // Earthen bund (retaining wall) — flashes amber/red when overflowing
+    const isOverflowing = terrace.water >= 0.92;
+    ctx.fillStyle = isOverflowing ? "#991b1b" : "#2b241d";
     ctx.fillRect(padX - 6, boxY - 6, boxW + 12, boxH + 12);
 
     // Paddy field water/crop fill based on water level
     const waterAlpha = 0.25 + terrace.water * 0.55;
-    ctx.fillStyle = `rgba(34, 118, 128, ${waterAlpha.toFixed(2)})`;
+    ctx.fillStyle = isOverflowing
+      ? `rgba(220, 38, 38, 0.45)`
+      : `rgba(34, 118, 128, ${waterAlpha.toFixed(2)})`;
     ctx.fillRect(padX, boxY, boxW, boxH);
 
     // Subtle paddy rows
@@ -80,11 +83,12 @@ export function drawEnvironment(ctx, game, width, height) {
     }
 
     // Terrace label & water percentage
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = isOverflowing ? "#fca5a5" : "#cbd5e1";
     ctx.font = "600 13px system-ui, sans-serif";
     ctx.textAlign = "left";
+    const statusTag = isOverflowing ? "  [OVERFLOW HAZARD!]" : "";
     ctx.fillText(
-      `${terrace.name} — Water: ${Math.round(terrace.water * 100)}%`,
+      `${terrace.name} — Water: ${Math.round(terrace.water * 100)}%${statusTag}`,
       padX + 12,
       boxY + 20
     );

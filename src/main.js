@@ -163,10 +163,28 @@ function update(dt) {
   updatePuzzleGears(game, dt);
   updateShoals(game.shoals, dt, LOGICAL_WIDTH, game.monsoonIntensity);
 
-  // Placeholder ambient monsoon drift
-  game.terraces.forEach((terrace) => {
-    terrace.water = Math.min(1, terrace.water + game.monsoonIntensity * 0.01 * dt);
-  });
+  // Monsoon runoff & overflow water hazards
+  let overflowCount = 0;
+  for (let i = 0; i < game.terraces.length; i++) {
+    const t = game.terraces[i];
+    t.water = Math.min(1, t.water + game.monsoonIntensity * 0.015 * dt);
+
+    if (t.water >= 0.92) {
+      overflowCount++;
+      if (i < game.terraces.length - 1) {
+        const spill = 0.04 * dt;
+        t.water -= spill;
+        game.terraces[i + 1].water = Math.min(1, game.terraces[i + 1].water + spill);
+      }
+    }
+  }
+
+  if (overflowCount > 0) {
+    game.morale = Math.max(0, game.morale - overflowCount * 3.5 * dt);
+    if (game.morale <= 0) {
+      game.state = GAME_STATES.GAME_OVER;
+    }
+  }
 }
 
 // Render Loop
@@ -185,7 +203,7 @@ function render() {
     ? "  |  ⚠ SHOAL IN LANE"
     : "";
   ctx.fillText(
-    `Day ${game.day}/${game.maxDays}  |  Morale: ${game.morale}%${shoalWarn}`,
+    `Day ${game.day}/${game.maxDays}  |  Morale: ${Math.round(game.morale)}%${shoalWarn}`,
     20,
     34
   );
@@ -207,6 +225,15 @@ function render() {
     ctx.font = "700 32px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("PAUSED", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+  } else if (game.state === GAME_STATES.GAME_OVER) {
+    ctx.fillStyle = "rgba(127, 29, 29, 0.78)";
+    ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    ctx.fillStyle = "#fef2f2";
+    ctx.font = "700 36px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("TERRACE BREACHED — VOYAGE LOST", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 16);
+    ctx.font = "400 18px system-ui, sans-serif";
+    ctx.fillText("Press R to restart", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 24);
   }
 }
 
