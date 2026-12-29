@@ -8,7 +8,9 @@ import {
   handlePuzzlePointerMove,
   rotateRingWithCoupling,
   updatePuzzleGears,
+  checkSextantAlignment,
 } from "./puzzle.js";
+import { LEVEL_1, drawLevelGuidance } from "./levels.js";
 import {
   createShoals,
   updateShoals,
@@ -33,19 +35,20 @@ const ctx = canvas.getContext("2d");
 // Game State & Variables
 const game = {
   state: GAME_STATES.TITLE,
+  level: LEVEL_1,
   day: 1,
   maxDays: 14,
-  monsoonIntensity: 0.4, // 0.0 to 1.0
+  monsoonIntensity: LEVEL_1.monsoonIntensity, // 0.0 to 1.0
   morale: 100,
   terraces: [
-    { id: 1, name: "Upper Terrace", water: 0.5, sluiceOpen: false },
-    { id: 2, name: "Mid Terrace", water: 0.4, sluiceOpen: false },
-    { id: 3, name: "Lower Basin", water: 0.3, sluiceOpen: false },
+    { id: 1, name: "Upper Terrace", water: 0.4, sluiceOpen: false },
+    { id: 2, name: "Mid Terrace", water: 0.3, sluiceOpen: false },
+    { id: 3, name: "Lower Basin", water: 0.2, sluiceOpen: false },
   ],
-  horizonMirrorAngle: 0, // degrees
-  puzzleRings: [0, 45, 90], // outer, middle, inner angles
+  horizonMirrorAngle: LEVEL_1.initialMirrorAngle, // degrees
+  puzzleRings: [...LEVEL_1.initialRings], // outer, middle, inner angles
   ringVelocities: [0, 0, 0],
-  targetAngle: 0,
+  targetAngle: LEVEL_1.targetAngle,
   selectedRing: 0,
   draggingRing: false,
   player: createPlayer(),
@@ -63,17 +66,18 @@ function initCanvas() {
 
 function resetGame() {
   game.state = GAME_STATES.PLAYING;
+  game.level = LEVEL_1;
   game.day = 1;
-  game.monsoonIntensity = 0.4;
+  game.monsoonIntensity = LEVEL_1.monsoonIntensity;
   game.morale = 100;
   game.terraces.forEach((t, idx) => {
-    t.water = 0.5 - idx * 0.1;
+    t.water = 0.4 - idx * 0.1;
     t.sluiceOpen = false;
   });
-  game.horizonMirrorAngle = 0;
-  game.puzzleRings = [0, 45, 90];
+  game.horizonMirrorAngle = LEVEL_1.initialMirrorAngle;
+  game.puzzleRings = [...LEVEL_1.initialRings];
   game.ringVelocities = [0, 0, 0];
-  game.targetAngle = 0;
+  game.targetAngle = LEVEL_1.targetAngle;
   game.selectedRing = 0;
   game.player = createPlayer();
   game.shoals = createShoals();
@@ -148,6 +152,13 @@ function setupEventListeners() {
         game.horizonMirrorAngle = (game.horizonMirrorAngle - 10 + 360) % 360;
       } else if (key === "c") {
         game.horizonMirrorAngle = (game.horizonMirrorAngle + 10) % 360;
+      } else if (key === "f" && checkSextantAlignment(game)) {
+        game.day += 1;
+        game.targetAngle = (game.targetAngle + 45) % 360;
+        game.morale = Math.min(100, game.morale + 10);
+        if (game.day > game.maxDays) {
+          game.state = GAME_STATES.VICTORY;
+        }
       }
     }
   });
@@ -193,6 +204,7 @@ function render() {
   drawShoals(ctx, game.shoals, LOGICAL_HEIGHT);
   drawHorizonMirrors(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   drawPuzzleRings(ctx, game, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  drawLevelGuidance(ctx, game.level, checkSextantAlignment(game), LOGICAL_WIDTH, LOGICAL_HEIGHT);
   drawPlayer(ctx, game.player);
 
   // HUD & State Overlay
