@@ -223,6 +223,23 @@ export function drawPuzzleRings(ctx, game, width, height) {
     ctx.arc(panelCenterX, panelCenterY, r, 0, Math.PI * 2);
     ctx.stroke();
 
+    // Subtle gear-tooth ticks to show coupled rotation
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = 1.5;
+    for (let t = 0; t < 12; t++) {
+      const tickAngle = angleRad + (t * Math.PI) / 6;
+      ctx.beginPath();
+      ctx.moveTo(
+        panelCenterX + Math.cos(tickAngle) * (r - 6),
+        panelCenterY + Math.sin(tickAngle) * (r - 6)
+      );
+      ctx.lineTo(
+        panelCenterX + Math.cos(tickAngle) * (r + 6),
+        panelCenterY + Math.sin(tickAngle) * (r + 6)
+      );
+      ctx.stroke();
+    }
+
     // Alignment notch
     const nx = panelCenterX + Math.cos(angleRad - Math.PI / 2) * r;
     const ny = panelCenterY + Math.sin(angleRad - Math.PI / 2) * r;
